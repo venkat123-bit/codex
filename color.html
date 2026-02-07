@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Color Match – Merlin Fashion</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+    margin:0;
+    font-family:"Poppins",sans-serif;
+    background:linear-gradient(135deg,#0f1020,#14152c);
+    color:white;
+    min-height:100vh;
+}
+
+header{
+    padding:30px 40px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+header h2{margin:0}
+
+a.back{
+    color:#ffcc00;
+    text-decoration:none;
+    font-weight:600;
+}
+
+main{
+    padding:40px;
+}
+
+h1{
+    margin-bottom:10px;
+}
+
+p.subtitle{
+    opacity:.85;
+    margin-bottom:40px;
+}
+
+/* COLOR GRID */
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+    gap:30px;
+}
+
+.card{
+    border-radius:18px;
+    overflow:hidden;
+    box-shadow:0 20px 40px rgba(0,0,0,.4);
+    transition:.3s;
+}
+.card:hover{
+    transform:translateY(-8px);
+}
+
+.color{
+    height:120px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:700;
+    letter-spacing:1px;
+}
+
+/* TEXT COLOR AUTO */
+.dark{color:black}
+.light{color:white}
+
+.label{
+    padding:14px;
+    text-align:center;
+    background:rgba(255,255,255,.08);
+    font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+
+
+<a href="register.html#homePage">⬅ Back to Home</a>
+
+
+
+<main>
+    <h1>AI Recommended For You 🎯</h1>
+<div id="colors" class="grid"></div>
+
+    <h1>Trending Color Combinations</h1>
+    <p class="subtitle">
+        These color combinations are inspired by fashion trends and work
+        well for most skin tones.
+    </p>
+
+    <div class="grid">
+
+        <!-- MAROON + CREAM -->
+        <div class="card">
+            <div class="color light" style="background:#6d1f2a">MAROON</div>
+            <div class="color dark" style="background:#e6e0d3">CREAM</div>
+            <div class="label">Elegant & Classic</div>
+        </div>
+
+        <!-- NAVY BLUE + WHITE -->
+        <div class="card">
+            <div class="color light" style="background:#0b1c2d">NAVY BLUE</div>
+            <div class="color dark" style="background:#ffffff">WHITE</div>
+            <div class="label">Clean & Professional</div>
+        </div>
+
+        <!-- DUSTY RED + BLACK -->
+        <div class="card">
+            <div class="color light" style="background:#7a2c2c">DUSTY RED</div>
+            <div class="color light" style="background:#000000">BLACK</div>
+            <div class="label">Bold & Confident</div>
+        </div>
+
+        <!-- LIGHT PINK + BLACK -->
+        <div class="card">
+            <div class="color dark" style="background:#c9a0a6">LIGHT PINK</div>
+            <div class="color light" style="background:#000000">BLACK</div>
+            <div class="label">Soft yet Stylish</div>
+        </div>
+
+        <!-- PISTA GREEN + CREAM -->
+        <div class="card">
+            <div class="color dark" style="background:#7f8f7a">PISTA GREEN</div>
+            <div class="color dark" style="background:#e6e0d3">CREAM</div>
+            <div class="label">Fresh & Trendy</div>
+        </div>
+
+    </div>
+</main>
+<script>
+const tone = localStorage.getItem("skinTone");
+const colorsDiv = document.getElementById("colors");
+
+let colors = [];
+
+if(tone === "fair"){
+    colors = [
+        {name:"Light Pink", code:"#c9a0a6"},
+        {name:"White", code:"#ffffff"},
+        {name:"Navy Blue", code:"#0b1c2d"}
+    ];
+}
+else if(tone === "medium"){
+    colors = [
+        {name:"Maroon", code:"#6d1f2a"},
+        {name:"Cream", code:"#e6e0d3"},
+        {name:"Pista Green", code:"#7f8f7a"},
+        {name:"Navy Blue", code:"#0b1c2d"}
+    ];
+}
+else if(tone === "dark"){
+    colors = [
+        {name:"Black", code:"#000000"},
+        {name:"Dusty Red", code:"#7a2c2c"},
+        {name:"White", code:"#ffffff"},
+        {name:"Olive Green", code:"#556b2f"}
+    ];
+}
+
+colorsDiv.innerHTML = colors.map(c => `
+    <div class="card">
+        <div class="color ${c.code === '#ffffff' ? 'dark' : 'light'}"
+             style="background:${c.code}">
+            ${c.name}
+        </div>
+        <div class="label">Recommended for you</div>
+    </div>
+`).join("");
+</script>
+
+
+
+</body>
+</html>

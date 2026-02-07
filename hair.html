@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Hairstyle Recommendation</title>
+
+<style>
+  body{
+    margin:0;
+    font-family: Arial, sans-serif;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    background-image:url(fashion.jpg) ;
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    padding:30px;
+  }
+
+  .container{
+    width:min(1100px, 95vw);
+    display:flex;
+    gap:40px;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+
+  /* PREVIEW BOX */
+  .preview-box{
+    position:relative;
+    width:320px;
+    height:420px;
+    border:2px solid #ffcc00;
+    border-radius:14px;
+    overflow:hidden;
+    box-shadow:0 0 40px rgba(255,204,0,.35);
+    background:rgba(0,0,0,.18);
+  }
+
+  .preview-box::before{
+    content:"";
+    position:absolute;
+    inset:20px;
+    border:2px dashed rgba(255,255,255,.25);
+    border-radius:12px;
+    pointer-events:none;
+    z-index:3;
+  }
+
+  video, img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    position:absolute;
+    inset:0;
+    z-index:1;
+  }
+
+  .overlay{
+    position:absolute;
+    inset:0;
+    background:linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,.32));
+    z-index:2;
+    pointer-events:none;
+  }
+
+  /* SCAN LINE */
+  .scan-line{
+    position:absolute;
+    left:0; right:0;
+    height:3px;
+    background:linear-gradient(90deg,transparent,#ffcc00,transparent);
+    animation:scan 2.5s infinite;
+    z-index:4;
+    opacity:.9;
+  }
+  @keyframes scan{
+    0%{top:0}
+    50%{top:calc(100% - 3px)}
+    100%{top:0}
+  }
+
+  /* INFO */
+  .info{max-width:680px;}
+  .info h1{font-size:38px;margin:0 0 10px;}
+  .info p{margin:0 0 16px;opacity:.9;}
+
+  .steps{display:grid;gap:10px;margin-bottom:14px;}
+  .steps p{margin:0;opacity:.9;line-height:1.4;}
+  .steps span{color:#ffcc00;font-weight:700;}
+
+  /* RESULT CHIP */
+  .result-row{
+    margin-top:10px;
+    padding:12px 14px;
+    background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.16);
+    border-radius:14px;
+    display:flex;
+    gap:12px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .badge{
+    padding:6px 10px;
+    border-radius:999px;
+    background:rgba(255,204,0,.15);
+    border:1px solid rgba(255,204,0,.35);
+    color:#ffcc00;
+    font-weight:800;
+    font-size:13px;
+  }
+
+  /* CARDS */
+  .cards{
+    margin-top:14px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:14px;
+  }
+
+  .card{
+    position:relative;
+    padding:12px;
+    border-radius:16px;
+    background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.15);
+    transition:.25s;
+    cursor:pointer;
+    overflow:hidden;
+  }
+  .card:hover{
+    transform:translateY(-4px);
+    border-color:rgba(255,204,0,.55);
+    box-shadow:0 18px 40px rgba(0,0,0,.25);
+  }
+  .card.selected{
+    border-color:#ffcc00;
+    box-shadow:0 0 0 2px rgba(255,204,0,.25), 0 18px 40px rgba(0,0,0,.25);
+  }
+
+  .thumb{
+    height:130px;
+    border-radius:12px;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,.12);
+    margin-bottom:10px;
+    background:rgba(0,0,0,.15);
+  }
+  .thumb img{
+    position:static;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+  }
+
+  .title{font-weight:800;font-size:16px;margin-bottom:6px;}
+  .desc{opacity:.85;font-size:13px;line-height:1.45;margin-bottom:10px;}
+  .meta{display:flex;align-items:center;justify-content:space-between;gap:10px;opacity:.9;font-size:13px;}
+
+  .best{
+    position:absolute;
+    top:12px;
+    right:12px;
+    background:linear-gradient(135deg,#ffcc00,#ff9f00);
+    color:black;
+    font-weight:900;
+    font-size:12px;
+    padding:6px 10px;
+    border-radius:999px;
+    box-shadow:0 10px 25px rgba(255,204,0,.35);
+    display:none;
+  }
+  .card.selected .best{display:block;}
+
+  /* CONTROLS */
+  .controls{
+    margin-top:18px;
+    display:flex;
+    gap:12px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+
+  .btn{
+    padding:14px 18px;
+    border:none;
+    border-radius:10px;
+    background:linear-gradient(135deg,#ffcc00,#ff9f00);
+    font-size:15px;
+    font-weight:bold;
+    cursor:pointer;
+    box-shadow:0 15px 40px rgba(255,204,0,.35);
+    transition:.2s;
+    display:inline-block;
+  }
+  .btn:hover{transform:scale(1.04)}
+
+  .btn-secondary{
+    background:rgba(255,255,255,.12);
+    color:white;
+    box-shadow:none;
+    border:1px solid rgba(255,255,255,.18);
+  }
+
+  .file{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.18);
+    padding:10px 12px;
+    border-radius:12px;
+  }
+  input[type="file"]{color:white;max-width:240px;}
+
+  .status{margin-top:10px;opacity:.85;font-size:14px;}
+  a.back{display:inline-block;margin-top:14px;color:#ffcc00;font-weight:700;text-decoration:none;}
+  a.back:hover{text-decoration:underline;}
+
+  /* Hidden canvas for capture */
+  canvas{display:none;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- LEFT: Preview -->
+  <div class="preview-box">
+    <video id="video" autoplay playsinline muted></video>
+    <img id="preview" alt="Captured/Uploaded preview" style="display:none;" />
+    <div class="overlay"></div>
+    <div class="scan-line"></div>
+  </div>
+
+  <!-- RIGHT: Info -->
+  <div class="info">
+    <h1>AI Hairstyle Recommendation</h1>
+    <p>Use camera or upload image. Click a hairstyle card to select. (Demo)</p>
+
+    <div class="steps">
+      <p id="s1">⏳ <span>Detecting Face Shape</span></p>
+      <p id="s2">⏳ Measuring Jawline & Forehead</p>
+      <p id="s3">⏳ Matching Hairstyles</p>
+      <p id="s4">⏳ Ready ✅</p>
+    </div>
+
+    <div class="result-row" id="resultRow" style="display:none;">
+      <span class="badge" id="shapeBadge">Face Shape: —</span>
+      <span style="opacity:.9;">Confidence: <b id="shapeConf">—</b></span>
+      <span style="opacity:.9;">Selected: <b id="selectedName">—</b></span>
+    </div>
+
+    <div class="cards" id="cards" style="display:none;"></div>
+
+    <div class="controls">
+      <button class="btn" onclick="goNext()">Continue</button>
+      <button class="btn btn-secondary" onclick="startCamera()">Use Camera</button>
+      <button class="btn btn-secondary" onclick="capturePhoto()">📸 Capture</button>
+
+      <div class="file">
+        <label for="fileInput" style="font-weight:700;">Upload:</label>
+        <input id="fileInput" type="file" accept="image/*" />
+      </div>
+
+      <button class="btn btn-secondary" onclick="rerunAnalysis()">🎲 Re-Analyze</button>
+    </div>
+
+    <div class="status" id="statusText">Tip: Allow camera permission if prompted, or use Upload.</div>
+    <a class="back" href="index.html#homePage">⬅ Back</a>
+
+  </div>
+
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+let stream = null;
+
+// ✅ Hairstyle images (online). Replace with local files if you want:
+// Example: "images/quiff.jpg"
+const hairstylesBase = [
+  {
+    name: "Textured Quiff",
+    style: "Modern",
+    img: "https://images.unsplash.com/photo-1520975958225-d3ed02ce3f4b?auto=format&fit=crop&w=900&q=60",
+    desc: "Adds height + balances proportions. Great for oval & round shapes."
+  },
+  {
+    name: "Side Fade",
+    style: "Sharp",
+    img: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=60",
+    desc: "Clean and defined. Enhances jawline; works for most face shapes."
+  },
+  {
+    name: "Soft Curls",
+    style: "Natural",
+    img: "https://images.unsplash.com/photo-1542327897-d73f4005b533?auto=format&fit=crop&w=900&q=60",
+    desc: "Volume + softness. Looks great on long/oval face shapes."
+  },
+  {
+    name: "Low Bun",
+    style: "Formal",
+    img: "https://images.unsplash.com/photo-1520975682038-06a8a6a7300f?auto=format&fit=crop&w=900&q=60",
+    desc: "Elegant and neat. Great for oval/diamond shapes (unisex friendly)."
+  }
+];
+
+// ✅ Face shapes with best-match order (demo logic)
+const faceShapes = [
+  { shape: "Oval", best: ["Textured Quiff", "Side Fade", "Low Bun", "Soft Curls"], conf: "91%" },
+  { shape: "Round", best: ["Textured Quiff", "Side Fade", "Soft Curls", "Low Bun"], conf: "88%" },
+  { shape: "Square", best: ["Side Fade", "Textured Quiff", "Soft Curls", "Low Bun"], conf: "90%" },
+  { shape: "Heart", best: ["Soft Curls", "Textured Quiff", "Low Bun", "Side Fade"], conf: "86%" },
+  { shape: "Diamond", best: ["Low Bun", "Soft Curls", "Side Fade", "Textured Quiff"], conf: "87%" }
+];
+
+function pickRandom(arr){
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function runFakeSteps(doneCb){
+  document.getElementById("s1").innerHTML = "⏳ <span>Detecting Face Shape</span>";
+  document.getElementById("s2").innerHTML = "⏳ Measuring Jawline & Forehead";
+  document.getElementById("s3").innerHTML = "⏳ Matching Hairstyles";
+  document.getElementById("s4").innerHTML = "⏳ Ready ✅";
+
+  document.getElementById("resultRow").style.display = "none";
+  document.getElementById("cards").style.display = "none";
+
+  setTimeout(()=>{ document.getElementById("s1").innerHTML = "✔ <span>Face Shape Detected</span>"; }, 700);
+  setTimeout(()=>{ document.getElementById("s2").innerHTML = "✔ <span>Facial Metrics Computed</span>"; }, 1500);
+  setTimeout(()=>{ document.getElementById("s3").innerHTML = "✔ <span>Hairstyles Ranked</span>"; }, 2300);
+  setTimeout(()=>{ document.getElementById("s4").innerHTML = "✔ <span>Ready</span>"; if(doneCb) doneCb(); }, 3000);
+}
+
+function buildCards(orderedNames){
+  const list = orderedNames.map((n, idx) => {
+    const h = hairstylesBase.find(x => x.name === n);
+    // demo score descending
+    const score = (9.3 - idx * 0.4).toFixed(1);
+    return { ...h, score };
+  });
+
+  const cards = document.getElementById("cards");
+  cards.innerHTML = "";
+
+  list.forEach((h, idx) => {
+    const div = document.createElement("div");
+    div.className = "card" + (idx === 0 ? " selected" : "");
+    div.dataset.name = h.name;
+    div.onclick = () => selectCard(div);
+
+    div.innerHTML = `
+      <div class="best">BEST MATCH</div>
+      <div class="thumb"><img src="${h.img}" alt="${h.name}"></div>
+      <div class="title">${h.name}</div>
+      <div class="desc">${h.desc}</div>
+      <div class="meta">
+        <span>Style: ${h.style}</span>
+        <span>Score: ${h.score}</span>
+      </div>
+    `;
+    cards.appendChild(div);
+  });
+
+  // show
+  document.getElementById("cards").style.display = "grid";
+
+  // default selected
+  const first = cards.querySelector(".card.selected") || cards.querySelector(".card");
+  if(first) setSelected(first);
+}
+
+function setSelected(card){
+  document.querySelectorAll(".card").forEach(c=>c.classList.remove("selected"));
+  card.classList.add("selected");
+
+  const name = card.dataset.name || "—";
+  document.getElementById("selectedName").textContent = name;
+
+  // ✅ SAVE SELECTED HAIRSTYLE
+  localStorage.setItem("hairstyle", name);
+}
+
+
+function selectCard(card){
+  setSelected(card);
+}
+
+function showResults(){
+  const chosen = pickRandom(faceShapes);
+
+  // ✅ save face shape for other pages (color.html etc.)
+  localStorage.setItem("faceShape", chosen.shape);
+
+  document.getElementById("shapeBadge").textContent =
+    "Face Shape: " + chosen.shape;
+
+  document.getElementById("shapeConf").textContent = chosen.conf;
+
+  document.getElementById("resultRow").style.display = "flex";
+  buildCards(chosen.best);
+}
+
+
+function rerunAnalysis(){
+  runFakeSteps(showResults);
+}
+
+async function startCamera(){
+  const video = document.getElementById("video");
+  const preview = document.getElementById("preview");
+  const status = document.getElementById("statusText");
+
+  preview.style.display = "none";
+  video.style.display = "block";
+
+  try{
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio:false });
+    video.srcObject = stream;
+    status.textContent = "Camera is running ✅ Click Capture or Re-Analyze.";
+    rerunAnalysis();
+  }catch(err){
+    status.textContent = "Camera blocked ❌ Please allow permission or use Upload.";
+    // still show demo results
+    rerunAnalysis();
+  }
+}
+
+// ✅ Capture from webcam and show it as image
+function capturePhoto(){
+  const video = document.getElementById("video");
+  const preview = document.getElementById("preview");
+  const canvas = document.getElementById("canvas");
+  const status = document.getElementById("statusText");
+
+  if(video.style.display === "none" || !video.srcObject){
+    status.textContent = "Camera not running ❌ Click 'Use Camera' first.";
+    return;
+  }
+
+  const w = video.videoWidth || 640;
+  const h = video.videoHeight || 480;
+  canvas.width = w;
+  canvas.height = h;
+
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0, w, h);
+
+  const dataUrl = canvas.toDataURL("image/png");
+  preview.src = dataUrl;
+
+  // show captured image
+  video.style.display = "none";
+  preview.style.display = "block";
+
+  status.textContent = "Photo captured ✅ Running analysis…";
+  rerunAnalysis();
+}
+
+// ✅ Upload image preview
+document.getElementById("fileInput").addEventListener("change",(e)=>{
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+
+  const video = document.getElementById("video");
+  const preview = document.getElementById("preview");
+  const status = document.getElementById("statusText");
+
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  stream = null;
+
+  preview.src = URL.createObjectURL(file);
+  video.style.display = "none";
+  preview.style.display = "block";
+
+  status.textContent = "Image uploaded ✅ Running analysis…";
+  rerunAnalysis();
+});
+
+function goNext(){
+  alert("Hairstyle saved ✅");
+  window.location.href = "register.html#homePage";
+} 
+
+
+// auto start camera
+startCamera();
+</script>
+
+
+
+</body>
+</html>

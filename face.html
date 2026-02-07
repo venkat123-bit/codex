@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Face Detection</title>
+
+<style>
+    body{
+        margin:0;
+        font-family: Arial, sans-serif;
+        background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+        color:white;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        min-height:100vh;
+        padding:30px;
+    }
+
+    .container{
+        width:min(980px, 95vw);
+        display:flex;
+        gap:40px;
+        align-items:center;
+        flex-wrap:wrap;
+        justify-content:center;
+    }
+
+    /* FACE SCAN BOX */
+    .face-box{
+        position:relative;
+        width:320px;
+        height:420px;
+        border:2px solid #ffcc00;
+        border-radius:14px;
+        overflow:hidden;
+        box-shadow:0 0 40px rgba(255,204,0,.35);
+        background:rgba(0,0,0,.18);
+    }
+
+    .face-box::before{
+        content:"";
+        position:absolute;
+        inset:20px;
+        border:2px dashed rgba(255,255,255,.3);
+        border-radius:12px;
+        pointer-events:none;
+        z-index:3;
+    }
+
+    /* VIDEO / IMAGE */
+    video, img{
+        width:100%;
+        height:100%;
+        object-fit:cover;
+        display:block;
+        position:absolute;
+        inset:0;
+        z-index:1;
+    }
+
+    /* Dark overlay (so scan looks better) */
+    .overlay{
+        position:absolute;
+        inset:0;
+        background:linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.25));
+        z-index:2;
+        pointer-events:none;
+    }
+
+    /* SCAN LINE */
+    .scan-line{
+        position:absolute;
+        left:0;
+        right:0;
+        height:3px;
+        background:linear-gradient(90deg,transparent,#ffcc00,transparent);
+        animation:scan 2.5s infinite;
+        z-index:4;
+        opacity:.9;
+    }
+    @keyframes scan{
+        0%{top:0}
+        50%{top:calc(100% - 3px)}
+        100%{top:0}
+    }
+
+    /* INFO */
+    .info{
+        max-width:520px;
+    }
+    .info h1{
+        font-size:38px;
+        margin:0 0 10px;
+    }
+    .info p{
+        margin:0 0 16px;
+        opacity:.9;
+    }
+
+    .steps p{
+        margin:10px 0;
+        opacity:.9;
+        line-height:1.4;
+    }
+    .steps span{
+        color:#ffcc00;
+        font-weight:600;
+    }
+
+    /* BUTTONS */
+    .btn{
+        margin-top:16px;
+        padding:14px 22px;
+        border:none;
+        border-radius:10px;
+        background:linear-gradient(135deg,#ffcc00,#ff9f00);
+        font-size:16px;
+        font-weight:bold;
+        cursor:pointer;
+        box-shadow:0 15px 40px rgba(255,204,0,.35);
+        transition:.2s;
+        display:inline-block;
+    }
+    .btn:hover{transform:scale(1.04)}
+
+    .btn-secondary{
+        margin-left:10px;
+        background:rgba(255,255,255,.12);
+        color:white;
+        box-shadow:none;
+        border:1px solid rgba(255,255,255,.18);
+    }
+
+    .controls{
+        margin-top:18px;
+        display:flex;
+        gap:12px;
+        align-items:center;
+        flex-wrap:wrap;
+    }
+
+    .file{
+        display:flex;
+        gap:10px;
+        align-items:center;
+        background:rgba(255,255,255,.10);
+        border:1px solid rgba(255,255,255,.18);
+        padding:10px 12px;
+        border-radius:12px;
+    }
+
+    input[type="file"]{
+        color:white;
+        max-width:240px;
+    }
+
+    a.back{
+        display:inline-block;
+        margin-top:16px;
+        color:#ffcc00;
+        font-weight:600;
+        text-decoration:none;
+    }
+    a.back:hover{text-decoration:underline}
+
+    .status{
+        margin-top:10px;
+        opacity:.85;
+        font-size:14px;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- LEFT: CAMERA/IMAGE PREVIEW -->
+    <div class="face-box">
+        <video id="video" autoplay playsinline muted></video>
+        <img id="preview" alt="Uploaded preview" style="display:none;" />
+        <div class="overlay"></div>
+        <div class="scan-line"></div>
+    </div>
+
+    <!-- RIGHT: AI INFO -->
+    <div class="info">
+        <h1>AI Face Detection</h1>
+        <p>Use webcam or upload an image. This demo simulates analysis steps.</p>
+
+        <div class="steps">
+            <p id="s1">⏳ <span>Camera Initializing</span></p>
+            <p id="s2">⏳ Face Detecting</p>
+            <p id="s3">⏳ Facial Landmarks Extracting</p>
+            <p id="s4">⏳ Ready for Style Recommendation</p>
+        </div>
+
+        <div class="controls">
+            <button class="btn" onclick="goNext()">Continue</button>
+            <button class="btn btn-secondary" onclick="startCamera()">Use Camera</button>
+
+            <div class="file">
+                <label for="fileInput" style="font-weight:600;">Upload:</label>
+                <input id="fileInput" type="file" accept="image/*" />
+            </div>
+        </div>
+
+        <div class="status" id="statusText">Tip: If camera is blocked, allow permissions in the browser.</div>
+
+        <a class="back" href="register.html#homepage">⬅ Back</a>
+    </div>
+
+</div>
+
+<script>
+let stream = null;
+
+
+function saveSkinTone(tone){
+    // tone can be: fair | medium | dark
+    localStorage.setItem("skinTone", tone);
+
+    // go to color page
+    window.location.href = "color.html";
+}
+
+
+function setDone(id, text){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.innerHTML = "✔ <span>" + text + "</span>";
+}
+
+function runFakeSteps(){
+  // Reset steps to loading
+  document.getElementById("s1").innerHTML = "⏳ <span>Camera Initializing</span>";
+  document.getElementById("s2").innerHTML = "⏳ Face Detecting";
+  document.getElementById("s3").innerHTML = "⏳ Facial Landmarks Extracting";
+  document.getElementById("s4").innerHTML = "⏳ Ready for Style Recommendation";
+
+  setTimeout(()=>setDone("s1","Camera Initialized"), 600);
+  setTimeout(()=>setDone("s2","Face Detected"), 1400);
+  setTimeout(()=>setDone("s3","Facial Landmarks Extracted"), 2200);
+  setTimeout(()=>setDone("s4","Ready for Style Recommendation"), 3000);
+}
+
+async function startCamera(){
+  const video = document.getElementById("video");
+  const preview = document.getElementById("preview");
+  const status = document.getElementById("statusText");
+
+  // show video, hide image
+  preview.style.display = "none";
+  video.style.display = "block";
+
+  try{
+    // stop old stream if exists
+    if(stream) stream.getTracks().forEach(t => t.stop());
+
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio:false });
+    video.srcObject = stream;
+    status.textContent = "Camera is running ✅ (You can also upload an image).";
+    runFakeSteps();
+  }catch(err){
+    status.textContent = "Camera blocked ❌ Please allow camera permission or use Upload.";
+    // still run steps for demo if needed
+  }
+}
+
+document.getElementById("fileInput").addEventListener("change", (e)=>{
+  const file = e.target.files && e.target.files[0];
+  const video = document.getElementById("video");
+  const preview = document.getElementById("preview");
+  const status = document.getElementById("statusText");
+
+  if(!file) return;
+
+  // stop camera if running
+  if(stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+
+  // show image, hide video
+  video.style.display = "none";
+  preview.style.display = "block";
+
+  status.textContent = "Uploaded image loaded ✅ Running analysis (demo)…";
+  runFakeSteps();
+});
+
+function goNext(){
+  // change destination if you want
+  window.location.href = "skin.html";
+}
+
+// Auto start camera once page loads (optional)
+startCamera();
+</script>
+
+</body>
+</html>
